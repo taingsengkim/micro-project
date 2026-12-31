@@ -1,0 +1,51 @@
+server:
+  port: 9092
+spring:
+  config:
+    import: "optional:file:./.env[.properties]"
+  application:
+    name: order-service
+  profiles:
+    active: dev
+  cloud:
+    consul:
+      config:
+        enabled: false
+        format: yaml
+        watch:
+          enabled: false
+      discovery:
+        health-check-url: http://host.docker.internal:${server.port}/actuator/health
+        prefer-ip-address: true
+        service-name: ${spring.application.name}
+        instance-id: ${spring.application.name}-${random.value}
+  r2dbc:
+    url: r2dbc:postgresql://localhost:9543/db_order
+    username: iteuser
+    password: ${ITE_DB_PASSWORD}
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    url: jdbc:postgresql://localhost:9543/db_order
+    user: iteuser
+    password: ${ITE_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+
+#  http:
+#    serviceclient:
+#      customer-service:
+#        connect-timeout:
+#          seconds: 10
+#        read-timeout:
+#          seconds: 10
+#        base-url: http://customer-service
+
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:39000
+          jwk-set-uri: http://localhost:39000/oauth2/jwks
+          audiences: checkout-web

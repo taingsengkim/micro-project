@@ -1,0 +1,20 @@
+server:
+  port: 9090
+spring:
+  config:
+    import: "optional:file:./.env[.properties]"
+  application:
+    name: business-service
+  profiles:
+    active: dev
+  cloud:
+    consul:
+      discovery:
+        health-check-url: http://host.docker.internal:${server.port}/actuator/health
+        prefer-ip-address: true
+        service-name: ${spring.application.name}
+        instance-id: ${spring.application.name}-${random.value}
+  datasource:
+    url: jdbc:postgresql://localhost:9543/db_order
+    username: iteuser
+    password: ${ITE_DB_PASSWORD}
