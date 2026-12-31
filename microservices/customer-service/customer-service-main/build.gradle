@@ -1,11 +1,12 @@
 plugins {
     id 'spring-boot-common-conventions'
     id 'spring-cloud-common-conventions'
+    id 'com.google.protobuf' version '0.9.6'
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-data-mongodb-reactive'
     implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+    implementation 'org.springframework.boot:spring-boot-starter-data-mongodb-reactive'
 
     implementation "kh.edu.istad:istad-common-swagger"
     implementation 'org.springframework.cloud:spring-cloud-starter-consul-discovery'
@@ -15,6 +16,11 @@ dependencies {
     implementation 'kh.edu.istad:customer-service-message'
     implementation 'kh.edu.istad:customer-service-persistence'
     implementation 'kh.edu.istad:customer-service-restapi'
-
+    implementation 'org.springframework.boot:spring-boot-starter-grpc-server'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+}
+protobuf {
+    plugins {
+        grpc {}
+    }
 }

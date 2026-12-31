@@ -19,12 +19,12 @@ public class CheckoutProfileController {
 
     @GetMapping("/api/customers/me")
     Mono<Profile> me(@AuthenticationPrincipal Jwt jwt) {
-        String username = jwt.getSubject();
+        String username = jwt.getClaimAsString("preferred_username");
         return customers.findByUsername(username)
                 .switchIfEmpty(Mono.defer(() -> customers.save(CustomerDocument.builder()
-                        .id(UUID.nameUUIDFromBytes((jwt.getIssuer() + ":" + username)
+                        .id(UUID.nameUUIDFromBytes((jwt.getIssuer() + ":" + jwt.getSubject())
                                 .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString())
-                        .username(username).givenName(username).familyName("")
+                        .username(username).givenName(jwt.getClaimAsString("given_name")).familyName(jwt.getClaimAsString("family_name"))
                         .status(CustomerStatus.ACTIVE).build())))
                 .map(c -> new Profile(c.getId(), c.getUsername(), c.getGivenName(), c.getFamilyName(), c.getEmail()));
     }

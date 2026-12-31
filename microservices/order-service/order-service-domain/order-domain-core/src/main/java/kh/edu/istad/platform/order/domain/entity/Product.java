@@ -7,6 +7,7 @@ import kh.edu.istad.common.domain.valueobject.ProductId;
 public class Product extends BaseEntity<ProductId> {
     private String name;
     private Money price;
+    private final String imageUrl;
 
     public void updateConfirmedNameAndPrice(String name, Money price) {
         this.name = name;
@@ -21,10 +22,15 @@ public class Product extends BaseEntity<ProductId> {
         return price;
     }
 
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
     private Product(Builder builder) {
         super.setId(builder.id);
         name = builder.name;
         price = builder.price;
+        imageUrl = builder.imageUrl;
     }
 
     public static Builder builder() {
@@ -35,6 +41,7 @@ public class Product extends BaseEntity<ProductId> {
         private ProductId id;
         private String name;
         private Money price;
+        private String imageUrl;
 
         private Builder() {
         }
@@ -51,6 +58,11 @@ public class Product extends BaseEntity<ProductId> {
 
         public Builder price(Money val) {
             price = val;
+            return this;
+        }
+
+        public Builder imageUrl(String val) {
+            imageUrl = val;
             return this;
         }
 

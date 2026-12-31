@@ -1,32 +1,58 @@
-# ISTAD checkout microservices
+# ISTAD e-commerce microservices
 
-The four Spring services run on Java 25. The companion FastAPI service and React website are in [payment-bakong-stripe](https://github.com/taingsengkim/payment-bakong-stripe).
+Spring Boot services for sign-in, products, customers and orders. The payment service and the website are in [payment-bakong-stripe](https://github.com/taingsengkim/payment-bakong-stripe).
 
-## Local setup
+## Services used by the store
 
-Set JAVA_HOME to JDK 25. Copy .env.example to .env and set the database passwords, a local checkout password and a random ORDER_PAYMENT_SECRET shared with the payment service. The checkout account is named checkout. The IAM initializer creates it only on first startup. Set the OAuth provider credentials if you use those providers.
+| Service | Port | Main endpoints |
+|---|---:|---|
+| IAM | 9000 | /oauth2/authorize, /oauth2/token, /oauth2/jwks |
+| Business (products) | 9090 | GET /api/products, GET /api/products/{id}, POST /api/products, PUT /api/products/{id}/image-url |
+| Customer | 9091 | GET /api/customers/me |
+| Order | 9092 | POST /api/orders, GET /api/orders/{id}, POST /internal/orders/{id}/paid |
 
-For fresh local infrastructure, create the ite-net Docker network and start the PostgreSQL and MongoDB Compose services from the project root. For existing services, use the corresponding passwords in .env.
+The project also has gateway, email and notification services, and Kafka, Consul and CDC deployments under `deployment/`.
+
+## Setup
+
+You need JDK 25 and Docker Desktop. Run these commands from the project root in PowerShell.
 
 ```powershell
 docker network create ite-net
-docker compose --env-file .env -f deployment/postgres/docker-compose.yaml up -d
-docker compose --env-file .env -f deployment/mongodb/docker-compose.yaml up -d
-docker exec ite-postgres psql -U iteuser -d postgres -c "CREATE DATABASE db_checkout_iam OWNER iteuser"
-./run-checkout.ps1
+docker compose -f deployment/postgres/docker-compose.yaml up -d
+docker compose -f deployment/mongodb/docker-compose.yaml up -d
+docker compose -f deployment/consul/docker-compose.yaml up -d
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Create db_checkout_iam once. The checkout profile uses this database so it can coexist with older IAM schemas. The order database uses the existing Liquibase catalog. The services log to build/checkout. The login redirect is registered for http://127.0.0.1:8001/checkout/.
+PostgreSQL creates its databases on first start. Fill in `.env`:
 
-| Service | Port | Endpoints |
-|---|---:|---|
-| IAM | 39000 | /oauth2/authorize, /oauth2/token, /oauth2/jwks |
-| Business | 9090 | GET /api/products and /api/products/{id} |
-| Customer | 9091 | GET /api/customers/me |
-| Order | 9092 | POST /api/orders and GET /api/orders/{id} |
+- `ITE_DB_PASSWORD` is the PostgreSQL password from `deployment/postgres/docker-compose.yaml`.
+- `ORDER_PAYMENT_SECRET` is a long random value. Use the same one in the payment service.
+- The social sign-in values belong to IAM, which reads them as environment variables. Add them to its run configuration.
 
-Customer and Order validate the IAM JWT and payments scope. The order uses the authenticated customer's profile and current catalog prices. Only the payment service can call POST /internal/orders/{id}/paid with the shared secret, payment ID, currency and matching amount. Repeating the same confirmation is safe. A second payment ID cannot settle the same order.
+Open the project in IntelliJ IDEA, reload Gradle and run these applications with the project root as the working directory: IAM, `BusinessApplicationService`, `CustomerApplicationService` and `OrderApplicationService`. Order Service creates and updates the product and order tables with Liquibase, so start it before opening the store.
 
-The local website uses the existing businesses table as its product catalog. No product price is accepted from the website when placing an order.
+Check that products load:
 
-The ISTAD sticker is a USD 0.50 catalog item for small payment tests.
+```powershell
+Invoke-RestMethod http://localhost:9090/api/products
+```
+
+## How the store uses the services
+
+- The website signs in with the `checkout-web` OAuth client and PKCE. IAM registers this client when it starts.
+- Anyone can read products. Creating a product or changing its image link needs an access token with the `ADMIN` role.
+- Customer and Order validate the token and require the `payments` scope.
+- Order Service reads prices from the product table. It never accepts a price from the website.
+- After a verified payment, the payment service calls `POST /internal/orders/{id}/paid` with the `X-Payment-Secret` header. Repeating the same confirmation is safe, and a second payment cannot settle the same order.
+
+```http
+POST http://localhost:9090/api/products
+Authorization: Bearer <access token>
+Content-Type: application/json
+
+{"name":"AirPods Pro","price":249.00}
+```
+
+The ISTAD sticker costs USD 0.50 and is useful for small payment tests.

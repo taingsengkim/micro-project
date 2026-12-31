@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem('iam-theme'); } catch {}
+        const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <title>IAM Password Recovery</title>
+    <script type="module" crossorigin src="/dashboard/assets/recovery-ZsEZ14YB.js"></script>
+    <link rel="modulepreload" crossorigin href="/dashboard/assets/jsx-runtime-ClFoqMj2.js">
+    <link rel="modulepreload" crossorigin href="/dashboard/assets/language-switcher-CPqHCY9a.js">
+    <link rel="modulepreload" crossorigin href="/dashboard/assets/form-field-BxoqzgsJ.js">
+    <link rel="modulepreload" crossorigin href="/dashboard/assets/forms-BDaIpvre.js">
+    <link rel="modulepreload" crossorigin href="/dashboard/assets/schemas-DGTN0LoH.js">
+    <link rel="modulepreload" crossorigin href="/dashboard/assets/schemas-lDloPuSD.js">
+    <link rel="stylesheet" crossorigin href="/dashboard/assets/language-switcher-CJ8CRYv8.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

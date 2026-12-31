@@ -28,4 +28,6 @@ public class BusinessEntity {
     private String productName;
     @Column("product_price")
     private BigDecimal productPrice;
+    @Column("product_image_url")
+    private String productImageUrl;
 }

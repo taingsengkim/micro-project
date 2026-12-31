@@ -1,16 +1,26 @@
 server:
   port: 9092
 spring:
-  config:
-    import: "optional:file:./.env[.properties]"
+  kafka:
+    bootstrap-servers: localhost:29092,localhost:29094,localhost:29096
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9000
+          jwk-set-uri: http://localhost:9000/oauth2/jwks
   application:
     name: order-service
   profiles:
     active: dev
+  config:
+    import:
+      - "optional:consul:"
+      - "optional:file:./.env[.properties]"
   cloud:
     consul:
       config:
-        enabled: false
+        enabled: true
         format: yaml
         watch:
           enabled: false
@@ -22,13 +32,13 @@ spring:
   r2dbc:
     url: r2dbc:postgresql://localhost:9543/db_order
     username: iteuser
-    password: ${ITE_DB_PASSWORD}
+    password: qwerqwer
   liquibase:
     enabled: true
     change-log: classpath:/db/changelog/db.changelog-master.yaml
     url: jdbc:postgresql://localhost:9543/db_order
     user: iteuser
-    password: ${ITE_DB_PASSWORD}
+    password: qwerqwer
     driver-class-name: org.postgresql.Driver
 
 
@@ -42,10 +52,3 @@ spring:
 #        base-url: http://customer-service
 
 
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: http://localhost:39000
-          jwk-set-uri: http://localhost:39000/oauth2/jwks
-          audiences: checkout-web

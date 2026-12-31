@@ -12,7 +12,7 @@ services:
       - "2026:27017"
     environment:
       - MONGO_INITDB_ROOT_USERNAME=mongod
-      - MONGO_INITDB_ROOT_PASSWORD=${ITE_MONGO_PASSWORD}
+      - MONGO_INITDB_ROOT_PASSWORD=mongod
     volumes:
       - mongodb_vol:/data/db
     networks:

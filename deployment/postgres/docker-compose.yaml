@@ -11,7 +11,7 @@ services:
     ports:
       - "9543:5432"
     environment:
-      POSTGRES_PASSWORD: ${ITE_DB_PASSWORD}
+      POSTGRES_PASSWORD: qwerqwer
       POSTGRES_USER: iteuser
     volumes:
       - ite-pg-vol:/var/lib/postgresql/18/docker
