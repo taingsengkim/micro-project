@@ -1,4 +1,4 @@
-package kh.edu.istad.platform.business;
+package kh.edu.istad.platform.business.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
