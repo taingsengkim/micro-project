@@ -1,6 +1,7 @@
 package kh.edu.istad.platform.business;
 
 import java.math.BigDecimal;
+import java.sql.Types;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -40,7 +41,47 @@ public class ProductController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Product create(@RequestBody NewProduct product) {
+    Product create(@RequestBody ProductInput input) {
+        ProductInput product = validate(input);
+        UUID id = UUID.randomUUID();
+        db.sql("""
+                INSERT INTO businesses (business_id, product_id, business_active, product_name, product_price,
+                                        product_image_url)
+                VALUES (:business, :id, true, :name, :price, :imageUrl)
+                """)
+                .param("business", product.businessId() == null ? DEFAULT_BUSINESS : product.businessId())
+                .param("id", id).param("name", product.name()).param("price", product.price())
+                .param("imageUrl", product.imageUrl(), Types.VARCHAR).update();
+        return get(id);
+    }
+
+    /** Replaces the name, price and image link. Existing orders keep the price they were placed with. */
+    @PutMapping("/{id}")
+    Product update(@PathVariable UUID id, @RequestBody ProductInput input) {
+        ProductInput product = validate(input);
+        db.sql("""
+                UPDATE businesses
+                SET product_name = :name, product_price = :price, product_image_url = :imageUrl
+                WHERE product_id = :id AND business_active = true
+                """)
+                .param("name", product.name()).param("price", product.price())
+                .param("imageUrl", product.imageUrl(), Types.VARCHAR).param("id", id).update();
+        return get(id);
+    }
+
+    /** Hides the product from the store. The row stays, because earlier orders refer to it. */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void remove(@PathVariable UUID id) {
+        int removed = db.sql("""
+                UPDATE businesses SET business_active = false WHERE product_id = :id AND business_active = true
+                """).param("id", id).update();
+        if (removed == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    private static ProductInput validate(ProductInput product) {
         String name = product.name() == null ? "" : product.name().strip();
         if (name.isEmpty() || name.length() > 255) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name must have 1 to 255 characters.");
@@ -51,30 +92,15 @@ public class ProductController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Price must be between 0.01 and 999999.99 with at most two decimals.");
         }
-        UUID id = UUID.randomUUID();
-        db.sql("""
-                INSERT INTO businesses (business_id, product_id, business_active, product_name, product_price)
-                VALUES (:business, :id, true, :name, :price)
-                """)
-                .param("business", product.businessId() == null ? DEFAULT_BUSINESS : product.businessId())
-                .param("id", id).param("name", name).param("price", price).update();
-        return get(id);
-    }
-
-    /** Saves the link to a product photo. The payment service stores the photo file itself. */
-    @PutMapping("/{id}/image-url")
-    Product setImageUrl(@PathVariable UUID id, @RequestBody ImageUrl image) {
-        String url = image.imageUrl();
+        String url = product.imageUrl();
         if (url != null && (url.length() > 500 || !url.matches("(https?://|/(?!/))\\S+"))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Image URL must be a web address or a path starting with /, up to 500 characters.");
         }
-        db.sql("UPDATE businesses SET product_image_url = :url WHERE product_id = :id")
-                .param("url", url, java.sql.Types.VARCHAR).param("id", id).update();
-        return get(id);
+        return new ProductInput(name, price, product.businessId(), url);
     }
 
-    record ImageUrl(String imageUrl) {}
-    record NewProduct(String name, BigDecimal price, UUID businessId) {}
+    /** The business is used only when the product is created. */
+    record ProductInput(String name, BigDecimal price, UUID businessId, String imageUrl) {}
     record Product(UUID id, UUID businessId, String name, BigDecimal price, String currency, String imageUrl) {}
 }

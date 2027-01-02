@@ -7,7 +7,7 @@ Spring Boot services for sign-in, products, customers and orders. The payment se
 | Service | Port | Main endpoints |
 |---|---:|---|
 | IAM | 9000 | /oauth2/authorize, /oauth2/token, /oauth2/jwks |
-| Business (products) | 9090 | GET /api/products, GET /api/products/{id}, POST /api/products, PUT /api/products/{id}/image-url |
+| Business (products) | 9090 | GET /api/products, GET /api/products/{id}, POST /api/products, PUT /api/products/{id}, DELETE /api/products/{id} |
 | Customer | 9091 | GET /api/customers/me |
 | Order | 9092 | POST /api/orders, GET /api/orders/{id}, POST /internal/orders/{id}/paid |
 
@@ -42,7 +42,7 @@ Invoke-RestMethod http://localhost:9090/api/products
 ## How the store uses the services
 
 - The website signs in with the `checkout-web` OAuth client and PKCE. IAM registers this client when it starts.
-- Anyone can read products. Creating a product or changing its image link needs an access token with the `ADMIN` role.
+- Anyone can read products. Creating, updating or removing a product needs an access token with the `ADMIN` role. Removing a product hides it and keeps earlier orders.
 - Customer and Order validate the token and require the `payments` scope.
 - Order Service reads prices from the product table. It never accepts a price from the website.
 - After a verified payment, the payment service calls `POST /internal/orders/{id}/paid` with the `X-Payment-Secret` header. Repeating the same confirmation is safe, and a second payment cannot settle the same order.
